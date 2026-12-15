@@ -15,22 +15,22 @@ export function PullRequestPillInfo(props: any): JSX.Element {
   return (
     <PillGroup>
       <ConditionalChildren renderChildren={pullRequest.gitPullRequest.isDraft}>
-        <Pill className="pill pill-draft" variant={getPillVariantValue("outlined")} size={getPillSizeValue("medium")}>
+        <Pill className="pill pill-draft" variant={getPillVariantValue("outlined")} size={getPillSizeValue("compact")}>
           draft
         </Pill>
       </ConditionalChildren>
       <ConditionalChildren renderChildren={hasPullRequestFailure(pullRequest)}>
-        <Pill className="pill pill-conflicts" variant={getPillVariantValue("outlined")} size={getPillSizeValue("medium")}>
+        <Pill className="pill pill-conflicts" variant={getPillVariantValue("outlined")} size={getPillSizeValue("compact")}>
           {getPullRequestFailureDescription(pullRequest)}
         </Pill>
       </ConditionalChildren>
       <ConditionalChildren renderChildren={pullRequest.isAutoCompleteSet}>
-        <Pill className="pill pill-autocomplete" variant={getPillVariantValue("outlined")} size={getPillSizeValue("medium")}>
+        <Pill className="pill pill-autocomplete" variant={getPillVariantValue("outlined")} size={getPillSizeValue("compact")}>
           auto-complete
         </Pill>
       </ConditionalChildren>
       <ConditionalChildren renderChildren={hasPullRequestReviewerRequired(pullRequest, true)}>
-        <Pill className="pill pill-required" variant={getPillVariantValue("outlined")} size={getPillSizeValue("medium")} >
+        <Pill className="pill pill-required" variant={getPillVariantValue("outlined")} size={getPillSizeValue("compact")} >
           review required
         </Pill>
       </ConditionalChildren>

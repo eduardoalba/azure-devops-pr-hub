@@ -1,9 +1,122 @@
 @import "azure-devops-ui/Core/_platformCommon.scss";
 
-.clear-filter-button.bolt-icon-button.enabled.primary {
-  background-color: #a4262c;
+.pr-view-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid $neutral-10;
 }
 
-.save-filter-button.bolt-icon-button.enabled.primary {
-  background-color: rgba(16, 124, 16, 1);
+.pr-view-tabs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.pr-new-tab-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pr-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-top: 4px;
+  border-radius: 4px;
+  background-color: $neutral-4;
+  border: 1px solid $neutral-10;
+  font-size: 12px;
+}
+
+.pr-bulk-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pr-group-select {
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 2px;
+  border: 1px solid $neutral-20;
+  background-color: $backgroundColor;
+  color: $primary-text;
+}
+
+.pr-bulk-tag-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding-top: 2px;
+}
+
+.pr-bulk-tag-chip {
+  cursor: pointer;
+}
+
+.pr-group-list {
+  width: 100%;
+  flex-grow: 1;
+}
+
+.pr-group-section {
+  width: 100%;
+  border-bottom: 1px solid $neutral-10;
+}
+
+.pr-group-section:last-child {
+  border-bottom: none;
+}
+
+.pr-group-header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 8px;
+  padding: 6px 12px;
+  background-color: $neutral-4;
+  border-bottom: 1px solid $neutral-10;
+  cursor: pointer;
+  user-select: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: $primary-text;
+}
+
+.pr-group-header:hover {
+  background-color: $neutral-8;
+}
+
+.pr-group-count {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background-color: $neutral-10;
+  color: $primary-text;
+}
+
+.pr-new-tab-form input,
+.pr-new-tab-form .bolt-textfield-input,
+.pr-bulk-bar input,
+.pr-bulk-bar .bolt-textfield-input {
+  color: $primary-text !important;
+}
+
+.pr-new-tab-form input::placeholder,
+.pr-bulk-bar input::placeholder {
+  color: $secondary-text !important;
 }

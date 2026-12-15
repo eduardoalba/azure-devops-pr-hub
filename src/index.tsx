@@ -18,13 +18,13 @@ import { addPolyFills } from "./polyfills";
 import { PullRequestStatus } from "azure-devops-extension-api/Git/Git";
 import { ObservableValue } from "azure-devops-ui/Core/Observable";
 import { Observer } from "azure-devops-ui/Observer";
-import { UserPreferencesPanel } from "./components/UserPreferencesPanel";
+import { UserPreferencesPanel, IUserPreferenceUser } from "./components/UserPreferencesPanel";
 import { Toast } from "azure-devops-ui/Toast";
 import { TeamProjectReference } from "azure-devops-extension-api/Core/Core";
 import { CoreRestClient } from "azure-devops-extension-api/Core/CoreClient";
 import { getClient } from "azure-devops-extension-api";
 import * as Data from "./tabs/PulRequestsTabData";
-import { Spinner, SpinnerSize } from "office-ui-fabric-react";
+import { Spinner, SpinnerSize } from "azure-devops-ui/Spinner";
 
 interface IHubContentState {
   errorMessage: string;
@@ -32,7 +32,10 @@ interface IHubContentState {
   showToastMessage: boolean;
   toastMessageToShow: string;
   projects: TeamProjectReference[];
+  availableUsers: IUserPreferenceUser[];
   loading: boolean;
+  sdkReady: boolean;
+  preferencesVersion: number;
 }
 
 addPolyFills();
@@ -64,26 +67,40 @@ export class App extends React.Component<{}, IHubContentState> {
     );
     this.showToastMessage = this.showToastMessage.bind(this);
 
+    let cachedProjects: TeamProjectReference[] = [];
+    try {
+      const raw = localStorage.getItem("prmh_projects_cache_v1");
+      if (raw) {
+        cachedProjects = JSON.parse(raw);
+      }
+    } catch {
+      cachedProjects = [];
+    }
+
     this.state = {
       errorMessage: "",
       showUserPreferencesPanel: false,
       showToastMessage: false,
       toastMessageToShow: "",
-      projects: [],
-      loading: true
+      projects: cachedProjects,
+      availableUsers: [],
+      loading: cachedProjects.length === 0,
+      sdkReady: false,
+      preferencesVersion: 0
     };
   }
 
   public async componentWillMount() {
     try {
       await DevOps.init();
+      this.setState({ sdkReady: true });
 
-      await this.getTeamProjects();
-
-      this.setState({
-        loading: false
-      });
-
+      if (this.state.projects.length > 0) {
+        this.getTeamProjects().catch((err) => this.handleError(err));
+      } else {
+        await this.getTeamProjects();
+        this.setState({ loading: false });
+      }
     } catch (error) {
       this.handleError(error);
     }
@@ -105,9 +122,9 @@ export class App extends React.Component<{}, IHubContentState> {
   }
 
   public render(): JSX.Element {
-    const { errorMessage, showToastMessage, toastMessageToShow, loading } = this.state;
+    const { errorMessage, showToastMessage, toastMessageToShow, loading, sdkReady } = this.state;
 
-    if (loading === true) {
+    if (loading === true || !sdkReady) {
       return (
         <div className="absolute-fill flex-column flex-grow flex-center justify-center">
           <Spinner size={SpinnerSize.large} label="loading..." />
@@ -174,6 +191,7 @@ export class App extends React.Component<{}, IHubContentState> {
                       onCountChange={this.onCountChangeActive}
                       showToastMessage={this.showToastMessage}
                       projects={this.state.projects}
+                      preferencesVersion={this.state.preferencesVersion}
                     />
                   );
                 } else if (props.selectedTabId === "completed") {
@@ -184,6 +202,7 @@ export class App extends React.Component<{}, IHubContentState> {
                       onCountChange={this.onCountChangeCompleted}
                       showToastMessage={this.showToastMessage}
                       projects={this.state.projects}
+                      preferencesVersion={this.state.preferencesVersion}
                     />
                   );
                 } else if (props.selectedTabId === "abandoned") {
@@ -194,6 +213,7 @@ export class App extends React.Component<{}, IHubContentState> {
                       onCountChange={this.onCountChangeAbandoned}
                       showToastMessage={this.showToastMessage}
                       projects={this.state.projects}
+                      preferencesVersion={this.state.preferencesVersion}
                     />
                   );
                 }
@@ -205,6 +225,7 @@ export class App extends React.Component<{}, IHubContentState> {
                 onDismiss={this.toggleUserPreferencesPanel}
                 onSave={this.saveUserPreferences}
                 projects={this.state.projects}
+                users={this.state.availableUsers}
               />
             )}
           </div>
@@ -218,9 +239,57 @@ export class App extends React.Component<{}, IHubContentState> {
       Data.sortTagRepoTeamProject
     );
 
+    try {
+      localStorage.setItem("prmh_projects_cache_v1", JSON.stringify(projects));
+    } catch {
+      // Ignore quota errors
+    }
+
     this.setState({
       projects
     });
+
+    this.loadAvailableUsers(projects).catch((err) => console.log(err));
+  };
+
+  private loadAvailableUsers = async (projects: TeamProjectReference[]): Promise<void> => {
+    const userMap = new Map<string, IUserPreferenceUser>();
+    const targetProjects = projects.slice(0, 10);
+
+    await Promise.all(
+      targetProjects.map(async (proj) => {
+        try {
+          const teams = await this.coreClient.getTeams(proj.id, undefined, 50);
+          await Promise.all(
+            teams.map(async (team) => {
+              try {
+                const members = await this.coreClient.getTeamMembersWithExtendedProperties(
+                  proj.id,
+                  team.id
+                );
+                members.forEach((m) => {
+                  if (m.identity && m.identity.id && m.identity.displayName && !m.identity.isContainer) {
+                    userMap.set(m.identity.id, {
+                      id: m.identity.id,
+                      displayName: m.identity.displayName,
+                    });
+                  }
+                });
+              } catch {
+                // Ignore individual team errors
+              }
+            })
+          );
+        } catch {
+          // Ignore individual project errors
+        }
+      })
+    );
+
+    const availableUsers = Array.from(userMap.values()).sort((a, b) =>
+      a.displayName.localeCompare(b.displayName)
+    );
+    this.setState({ availableUsers });
   };
 
   private showToastMessage = (message: string): void => {
@@ -234,7 +303,8 @@ export class App extends React.Component<{}, IHubContentState> {
   };
 
   private saveUserPreferences = (): void => {
-    this.showToastMessage("User Preferences successfully saved! Please refresh for the changes to take effect.");
+    this.setState((prev) => ({ preferencesVersion: prev.preferencesVersion + 1 }));
+    this.showToastMessage("User Preferences saved and applied.");
   };
 
   private onCountChangeActive = (count: number): void => {

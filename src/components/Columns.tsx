@@ -4,11 +4,11 @@ import * as React from "react";
 import * as Data from "../tabs/PulRequestsTabData";
 
 import { ITableColumn, TwoLineTableCell } from "azure-devops-ui/Table";
+import { PullRequestStatus } from "azure-devops-extension-api/Git/Git";
 import { Button } from "azure-devops-ui/Button";
 import { Status, StatusSize } from "azure-devops-ui/Status";
 import { IIconProps, Icon, IconSize } from "azure-devops-ui/Icon";
 import { Ago } from "azure-devops-ui/Ago";
-import { Duration } from "azure-devops-ui/Duration";
 import { Tooltip } from "azure-devops-ui/TooltipEx";
 import {
   ReviewerVoteIconStatus,
@@ -34,6 +34,8 @@ export function StatusColumn(
   tableColumn: ITableColumn<PullRequestModel.PullRequestModel>,
   tableItem: PullRequestModel.PullRequestModel
 ): JSX.Element {
+  const statusTooltip = tableItem.pullRequestProgressStatus!.label;
+
   return (
     <TwoLineTableCell
       className="bolt-table-cell-content-with-inline-link no-v-padding scroll-hidden"
@@ -43,7 +45,7 @@ export function StatusColumn(
       line1={
         <Button
           tooltipProps={{
-            text: tableItem.pullRequestProgressStatus!.statusProps.ariaLabel,
+            text: statusTooltip,
           }}
           disabled={true}
           subtle={true}
@@ -82,6 +84,7 @@ export function TitleColumn(
     event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>
   ) => {
     tableItem.saveLastVisit();
+    tableItem.triggerState();
     openNewWindowTab(tableItem.pullRequestHref!);
   };
 
@@ -92,76 +95,67 @@ export function TitleColumn(
       columnIndex={columnIndex}
       tableColumn={tableColumn}
       line1={
-        <div className="flex-row scroll-hidden flex-wrap">
+        <div className="flex-row scroll-hidden flex-wrap title-line-compact">
           <Button
-            className="branch-button text-ellipsis"
+            className="branch-button text-ellipsis pr-title-button"
             text={tableItem.title}
             onClick={onClickPullRequestTitleHandler}
             tooltipProps={{ text: tooltip }}
             subtle={true}
           />
+          <ConditionalChildren renderChildren={tableItem.labels.length > 0}>
+            <PillGroup className="pr-inline-tags">
+              {tableItem.labels.map((t) => {
+                return (
+                  <Pill key={t.name} className="pill pill-pr-tag" size={PillSize.compact}>
+                    {t.name}
+                  </Pill>
+                );
+              })}
+            </PillGroup>
+          </ConditionalChildren>
           <PullRequestPillInfo pullRequest={tableItem} />
         </div>
       }
       line2={
         <Tooltip text={tooltip}>
-          <div className="flex-column flex-grow">
-            <div className="flex-row flex-wrap second-line-row">
-              <div className="flex-column">
-                <Link
-                  className="bolt-link subtle"
-                  href={tableItem.repositoryHref}
-                  target="_blank"
-                >
-                  <Icon iconName="GitLogo" className="icon-column-subdetails" />
-                  {tableItem.gitPullRequest.repository.name}
-                </Link>
-              </div>
-              <div className="flex-column">
-                <Link
-                  className="bolt-link subtle"
-                  href={tableItem.sourceBranchHref}
-                  target="_blank"
-                >
-                  <Icon
-                    iconName="BranchMerge"
-                    className="icon-column-subdetails"
-                  />
-                  {tableItem.sourceBranch!.branchName}
-                </Link>
-              </div>
-              <div className="flex-column">
-                <Link
-                  className="bolt-link subtle"
-                  href={tableItem.targetBranchHref}
-                  target="_blank"
-                >
-                  <Icon
-                    iconName="BranchMerge"
-                    className="icon-column-subdetails"
-                  />
-                  {tableItem.targetBranch!.branchName}
-                </Link>
-              </div>
+          <div className="flex-row flex-wrap second-line-row compact-subdetails">
+            <div className="flex-column compact-branch-item">
+              <Link
+                className="bolt-link subtle text-ellipsis"
+                href={tableItem.repositoryHref}
+                target="_blank"
+              >
+                <Icon iconName="GitLogo" className="icon-column-subdetails" />
+                {tableItem.gitPullRequest.repository.name}
+              </Link>
             </div>
-            <ConditionalChildren renderChildren={tableItem.labels.length > 0}>
-              <div className="flex-row flex-grow flex-wrap">
-                <div
-                  className="flex-column title-column-subdetails"
-                  style={{ marginLeft: "6px", marginTop: "5px" }}
-                ></div>
-                <div
-                  className="flex-column title-column-subdetails"
-                  style={{ marginLeft: "6px", marginTop: "5px" }}
-                >
-                  <PillGroup>
-                    {tableItem.labels.map((t) => {
-                      return <Pill key={t.name}>{t.name}</Pill>;
-                    })}
-                  </PillGroup>
-                </div>
-              </div>
-            </ConditionalChildren>
+            <div className="flex-column compact-branch-item">
+              <Link
+                className="bolt-link subtle text-ellipsis"
+                href={tableItem.sourceBranchHref}
+                target="_blank"
+              >
+                <Icon
+                  iconName="BranchMerge"
+                  className="icon-column-subdetails"
+                />
+                {tableItem.sourceBranch!.branchName}
+              </Link>
+            </div>
+            <div className="flex-column compact-branch-item">
+              <Link
+                className="bolt-link subtle text-ellipsis"
+                href={tableItem.targetBranchHref}
+                target="_blank"
+              >
+                <Icon
+                  iconName="Forward"
+                  className="icon-column-subdetails"
+                />
+                {tableItem.targetBranch!.branchName}
+              </Link>
+            </div>
           </div>
         </Tooltip>
       }
@@ -354,6 +348,19 @@ export function DateColumn(
   tableColumn: ITableColumn<PullRequestModel.PullRequestModel>,
   tableItem: PullRequestModel.PullRequestModel
 ): JSX.Element {
+  const ageDays = tableItem.getAgeDays();
+  const lastCommitDate = tableItem.getLastCommitDate();
+  const threshold = UserPreferencesInstance.stalePrDays || 7;
+  const isActiveNonDraft =
+    tableItem.gitPullRequest.status === PullRequestStatus.Active &&
+    !tableItem.gitPullRequest.isDraft;
+  const ageClass =
+    isActiveNonDraft && ageDays >= threshold * 2
+      ? "pr-age-critical"
+      : isActiveNonDraft && ageDays >= threshold
+      ? "pr-age-warning"
+      : "";
+
   return (
     <TwoLineTableCell
       key={`col-when-${columnIndex}`}
@@ -361,9 +368,9 @@ export function DateColumn(
       tableColumn={tableColumn}
       line1={
         <div className="flex-row">
-          <div className="flex-column">
+          <div className={`flex-column ${ageClass}`}>
             {WithIcon({
-              className: "fontSize font-size",
+              className: `fontSize font-size ${ageClass}`,
               iconProps: { iconName: "Calendar" },
               children: (
                 <Ago
@@ -381,14 +388,14 @@ export function DateColumn(
           <div className="flex-column title-column-subdetails">
             <Button
               className="button-icon"
-              iconProps={{ iconName: "Clock", size: IconSize.small }}
+              iconProps={{ iconName: "BranchCommit", size: IconSize.small }}
               subtle={true}
               disabled={true}
+              tooltipProps={{ text: "Last commit" }}
             >
-              <Duration
-                startDate={tableItem.gitPullRequest.creationDate!}
-                endDate={new Date(Date.now())}
-                tooltipProps={{ text: "Time elapsed since its creation" }}
+              <Ago
+                date={lastCommitDate}
+                tooltipProps={{ text: "Last commit on" }}
               />
             </Button>
           </div>

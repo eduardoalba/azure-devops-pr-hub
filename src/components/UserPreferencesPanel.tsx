@@ -1,7 +1,9 @@
 import "./UserPreferencesPanel.scss";
 
 import * as React from "react";
+import * as DevOps from "azure-devops-extension-sdk";
 import { Panel } from "azure-devops-ui/Panel";
+import { TitleSize } from "azure-devops-ui/Header";
 import { Toggle } from "azure-devops-ui/Toggle";
 import { IListBoxItem } from "azure-devops-ui/ListBox";
 import { ObservableValue } from "azure-devops-ui/Core/Observable";
@@ -15,17 +17,38 @@ import {
 } from "azure-devops-ui/RadioButton";
 import { UserPreferencesInstance } from "../common";
 import { TeamProjectReference } from "azure-devops-extension-api/Core/Core";
+import { Button } from "azure-devops-ui/Button";
+import { extensionStorage } from "../services/ExtensionStorageService";
+
+export interface IUserPreferenceUser {
+  id: string;
+  displayName: string;
+}
 
 export interface IUserSettingsProps {
   onDismiss: () => void;
   onSave: () => void;
   projects: TeamProjectReference[];
+  users: IUserPreferenceUser[];
 }
 
 export function UserPreferencesPanel(props: IUserSettingsProps): JSX.Element {
+  let extensionVersion = "dev";
+  try {
+    extensionVersion = DevOps.getExtensionContext().version || "dev";
+  } catch {
+    extensionVersion = "dev";
+  }
+
   const sortDirectionItems: IListBoxItem[] = [
     { id: "desc", text: "Oldest First", iconProps: { iconName: "SortDown" } },
     { id: "asc", text: "Newest First", iconProps: { iconName: "SortUp" } },
+  ];
+
+  const groupByItems: IListBoxItem[] = [
+    { id: "none", text: "None" },
+    { id: "repo", text: "Repository" },
+    { id: "targetBranch", text: "Target Branch" },
   ];
 
   const showFilterByDefault = new ObservableValue<boolean>(
@@ -55,6 +78,36 @@ export function UserPreferencesPanel(props: IUserSettingsProps): JSX.Element {
   const selectedDefaultSorting = new ObservableValue<string>(
     UserPreferencesInstance.selectedDefaultSorting
   );
+  const defaultGroupBy = new ObservableValue<string>(
+    UserPreferencesInstance.defaultGroupBy || "none"
+  );
+  const hideDraftsInAll = new ObservableValue<boolean>(
+    UserPreferencesInstance.hideDraftsInAll
+  );
+  const overrideRepoApprovalRules = new ObservableValue<boolean>(
+    UserPreferencesInstance.overrideRepoApprovalRules
+  );
+  const minApprovalsForReady = new ObservableValue<string>(
+    String(UserPreferencesInstance.minApprovalsForReady || 1)
+  );
+  const countedReviewerSelection = new DropdownMultiSelection();
+  if (
+    UserPreferencesInstance.countedReviewerIds &&
+    UserPreferencesInstance.countedReviewerIds.length > 0
+  ) {
+    UserPreferencesInstance.countedReviewerIds.forEach((uid) => {
+      const idx = props.users.findIndex((u) => u.id === uid);
+      if (idx >= 0) {
+        countedReviewerSelection.select(idx);
+      }
+    });
+  }
+  const requireCommentsResolved = new ObservableValue<boolean>(
+    UserPreferencesInstance.requireCommentsResolved
+  );
+  const stalePrDays = new ObservableValue<string>(
+    String(UserPreferencesInstance.stalePrDays || 7)
+  );
 
   const restoreDefaults = (): void => {
     UserPreferencesInstance.restoreToDefaults();
@@ -83,6 +136,25 @@ export function UserPreferencesPanel(props: IUserSettingsProps): JSX.Element {
 
     selectedDefaultSorting.value =
       UserPreferencesInstance.selectedDefaultSorting;
+    defaultGroupBy.value =
+      UserPreferencesInstance.defaultGroupBy || "none";
+    hideDraftsInAll.value = UserPreferencesInstance.hideDraftsInAll;
+    overrideRepoApprovalRules.value = UserPreferencesInstance.overrideRepoApprovalRules;
+    minApprovalsForReady.value = String(UserPreferencesInstance.minApprovalsForReady || 1);
+    countedReviewerSelection.clear();
+    if (
+      UserPreferencesInstance.countedReviewerIds &&
+      UserPreferencesInstance.countedReviewerIds.length > 0
+    ) {
+      UserPreferencesInstance.countedReviewerIds.forEach((uid) => {
+        const idx = props.users.findIndex((u) => u.id === uid);
+        if (idx >= 0) {
+          countedReviewerSelection.select(idx);
+        }
+      });
+    }
+    requireCommentsResolved.value = UserPreferencesInstance.requireCommentsResolved;
+    stalePrDays.value = String(UserPreferencesInstance.stalePrDays || 7);
   };
 
   return (
@@ -90,7 +162,7 @@ export function UserPreferencesPanel(props: IUserSettingsProps): JSX.Element {
       onDismiss={() => {
         props.onDismiss();
       }}
-      titleProps={{ text: "User Preferences" }}
+      titleProps={{ text: "User Preferences", size: TitleSize.Medium }}
       description={
         "Configure your preferences for making this extension even better for you."
       }
@@ -160,57 +232,60 @@ export function UserPreferencesPanel(props: IUserSettingsProps): JSX.Element {
               same.
             </div>
           </div>
-          {false && <div className="feature flex-grow">
+          <div className="feature flex-grow">
             <div className="feature-header">
               <div className="feature-name title-xs">
-                Default Selected Projects
+                Hide Drafts in "All" Tab
               </div>
-              <Dropdown
-                actions={[
-                  {
-                    className: "bolt-dropdown-action-right-button",
-                    disabled: userSettingsSelectedProjects.selectedCount === 0,
-                    iconProps: { iconName: "Clear" },
-                    text: "Clear",
-                    onClick: () => {
-                      userSettingsSelectedProjects.clear();
-                    },
-                  },
-                ]}
-                items={props.projects.map((p) => {
-                  return {
-                    id: p.id,
-                    text: p.name,
-                  };
-                })}
-                selection={userSettingsSelectedProjects}
-                placeholder="Select your preferred projects"
-                showFilterBox={true}
-                onSelect={(
-                  event: React.SyntheticEvent<HTMLElement>,
-                  item: IListBoxItem<{}>
-                ) => {
-                  const itemIndex = UserPreferencesInstance.selectedProjects.findIndex(
-                    (i) => i === item.id
-                  );
-
-                  if (itemIndex < 0) {
-                    UserPreferencesInstance.selectedProjects.push(item.id);
-                  } else {
-                    UserPreferencesInstance.selectedProjects.splice(
-                      itemIndex,
-                      1
-                    );
-                  }
-
-                  console.log(UserPreferencesInstance.selectedProjects);
+              <Toggle
+                offText={"Off"}
+                onText={"On"}
+                checked={hideDraftsInAll}
+                onChange={(event, value) => {
+                  hideDraftsInAll.value = value;
+                  UserPreferencesInstance.hideDraftsInAll = value;
                 }}
               />
             </div>
             <div className="feature-description">
-              Will keep selected by default when the extension loads again.
+              Automatically select the "Not Draft" Status filter when switching to the "All" tab.
             </div>
-          </div>}
+          </div>
+          <div className="feature flex-grow">
+            <div className="feature-header">
+              <div className="feature-name title-xs">Default Grouping</div>
+              <RadioButtonGroup
+                onSelect={(selectedId) => {
+                  defaultGroupBy.value = selectedId;
+                  UserPreferencesInstance.defaultGroupBy = selectedId;
+                }}
+                selectedButtonId={defaultGroupBy}
+                direction={RadioButtonGroupDirection.Horizontal}
+              >
+                {groupByItems.map((i) => {
+                  return <RadioButton id={i.id} text={i.text} key={i.id} />;
+                })}
+              </RadioButtonGroup>
+            </div>
+            <div className="feature-description">
+              Group pull requests by repository or target branch.
+            </div>
+          </div>
+          <div className="feature flex-grow">
+            <div className="feature-header">
+              <div className="feature-name title-xs">Hidden Built-in Tabs</div>
+              <Button
+                text="Restore Hidden Tabs"
+                onClick={async () => {
+                  await extensionStorage.setUserValue("prmh_hidden_builtin_tabs_v1", []);
+                  props.onSave();
+                }}
+              />
+            </div>
+            <div className="feature-description">
+              Restore any default tabs (To Review, My PRs, To Publish, All) that were hidden.
+            </div>
+          </div>
           <div className="feature flex-grow">
             <div className="feature-header">
               <div className="feature-name title-xs">Default PR Sorting</div>
@@ -253,6 +328,138 @@ export function UserPreferencesPanel(props: IUserSettingsProps): JSX.Element {
               Set the max number of Completed/Abandoned PRs (tabs).
             </div>
           </div>
+          <div className="feature flex-grow">
+            <div className="feature-header">
+              <div className="feature-name title-xs">
+                Override Repository Approval Rules
+              </div>
+              <Toggle
+                offText={"Off"}
+                onText={"On"}
+                checked={overrideRepoApprovalRules}
+                onChange={(_event, value) => {
+                  overrideRepoApprovalRules.value = value;
+                  UserPreferencesInstance.overrideRepoApprovalRules = value;
+                }}
+              />
+            </div>
+            <div className="feature-description">
+              Off (default): follows each repository's Azure DevOps branch policies. On: uses your custom Min. Approvals and Counted Reviewers below.
+            </div>
+          </div>
+          <div className="feature flex-grow">
+            <div className="feature-header">
+              <div className="feature-name title-xs">
+                Min. Approvals for Release Ready
+              </div>
+              <TextField
+                value={minApprovalsForReady}
+                onChange={(_e, newValue) => {
+                  minApprovalsForReady.value = newValue;
+                  const parsed = parseInt(newValue, 10);
+                  UserPreferencesInstance.minApprovalsForReady =
+                    !isNaN(parsed) && parsed >= 0 ? parsed : 1;
+                }}
+                placeholder="1"
+                width={TextFieldWidth.auto}
+              />
+            </div>
+            <div className="feature-description">
+              Minimum number of approvals required to mark a PR as Dark Green (Release Ready).
+            </div>
+          </div>
+          <div className="feature flex-grow">
+            <div className="feature-header">
+              <div className="feature-name title-xs">
+                Counted Reviewers (optional)
+              </div>
+              <Dropdown
+                actions={[
+                  {
+                    className: "bolt-dropdown-action-right-button",
+                    disabled: countedReviewerSelection.selectedCount === 0,
+                    iconProps: { iconName: "Clear" },
+                    text: "Clear",
+                    onClick: () => {
+                      countedReviewerSelection.clear();
+                      UserPreferencesInstance.countedReviewerIds = [];
+                    },
+                  },
+                ]}
+                items={props.users.map((u) => ({
+                  id: u.id,
+                  text: u.displayName,
+                }))}
+                selection={countedReviewerSelection}
+                placeholder="All reviewers (default)"
+                showFilterBox={true}
+                onSelect={(_event, item) => {
+                  const ids = UserPreferencesInstance.countedReviewerIds || [];
+                  const idx = ids.indexOf(item.id);
+                  if (idx < 0) {
+                    UserPreferencesInstance.countedReviewerIds = [...ids, item.id];
+                  } else {
+                    UserPreferencesInstance.countedReviewerIds = ids.filter(
+                      (id) => id !== item.id
+                    );
+                  }
+                }}
+              />
+            </div>
+            <div className="feature-description">
+              Select specific team members whose approvals count toward Min. Approvals. Leave empty to count all reviewers.
+            </div>
+          </div>
+          <div className="feature flex-grow">
+            <div className="feature-header">
+              <div className="feature-name title-xs">
+                Stale PR Threshold (days)
+              </div>
+              <TextField
+                value={stalePrDays}
+                onChange={(_e, newValue) => {
+                  stalePrDays.value = newValue;
+                  const parsed = parseInt(newValue, 10);
+                  UserPreferencesInstance.stalePrDays =
+                    !isNaN(parsed) && parsed > 0 ? parsed : 7;
+                }}
+                placeholder="7"
+                width={TextFieldWidth.auto}
+              />
+            </div>
+            <div className="feature-description">
+              Highlight active non-draft PRs older than this many days in the When column (2x for critical).
+            </div>
+          </div>
+          <div className="feature flex-grow">
+            <div className="feature-header">
+              <div className="feature-name title-xs">
+                Require All Comments Resolved
+              </div>
+              <Toggle
+                offText={"Off"}
+                onText={"On"}
+                checked={requireCommentsResolved}
+                onChange={(_event, value) => {
+                  requireCommentsResolved.value = value;
+                  UserPreferencesInstance.requireCommentsResolved = value;
+                }}
+              />
+            </div>
+            <div className="feature-description">
+              Require zero unresolved comments to mark a PR as Dark Green (Release Ready).
+            </div>
+          </div>
+        </div>
+        <div
+          style={{
+            fontSize: "11px",
+            opacity: 0.65,
+            textAlign: "right",
+            marginTop: "8px",
+          }}
+        >
+          PR Hub v{extensionVersion}
         </div>
       </div>
     </Panel>

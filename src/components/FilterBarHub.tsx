@@ -86,7 +86,7 @@ export function FilterBarHub(props: IFilterHubProps): JSX.Element {
       <KeywordFilterBarItem
         className="text-color"
         filterItemKey={`pullRequestTitle`}
-        placeholder={"Search Pull Requests by Name or ID"}
+        placeholder={"Search PRs..."}
         filter={props.filter}
         clearable={true}
       />
@@ -129,7 +129,7 @@ export function FilterBarHub(props: IFilterHubProps): JSX.Element {
           filterItemKey={`selectedRepos`}
           filter={props.filter}
           selection={props.selectedRepos}
-          placeholder="Repositories"
+          placeholder="Repos"
           showFilterBox={true}
           noItemsText="No repository found"
           items={props.repositories.map((i) => {
@@ -154,7 +154,7 @@ export function FilterBarHub(props: IFilterHubProps): JSX.Element {
             };
           })}
           selection={props.selectedSourceBranches}
-          placeholder="Source Branch"
+          placeholder="Source"
         />
       </React.Fragment>
 
@@ -171,7 +171,7 @@ export function FilterBarHub(props: IFilterHubProps): JSX.Element {
             };
           })}
           selection={props.selectedTargetBranches}
-          placeholder="Target Branch"
+          placeholder="Target"
         />
       </React.Fragment>
 
@@ -188,7 +188,7 @@ export function FilterBarHub(props: IFilterHubProps): JSX.Element {
             };
           })}
           selection={props.selectedAuthors}
-          placeholder="Created By"
+          placeholder="Author"
         />
       </React.Fragment>
 
@@ -236,7 +236,7 @@ export function FilterBarHub(props: IFilterHubProps): JSX.Element {
               </span>
             </td>
           )}
-          placeholder={"My Approval Status"}
+          placeholder={"My Vote"}
         />
       </React.Fragment>
 
@@ -246,7 +246,7 @@ export function FilterBarHub(props: IFilterHubProps): JSX.Element {
           filter={props.filter}
           items={alternateStatusPr}
           selection={props.selectedAlternateStatusPr}
-          placeholder="Alternate Status"
+          placeholder="Status"
         />
       </React.Fragment>
 

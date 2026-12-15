@@ -1,4 +1,5 @@
 {
+  "id": "pull-request-manager-hub",
   "contributions": [{
     "id": "view",
     "type": "ms.vss-web.hub",
@@ -6,7 +7,7 @@
       "ms.vss-code-web.code-hub-group"
     ],
     "properties": {
-      "name": "Pull Request Manager Hub",
+      "name": "PR Hub",
       "uri": "build/index.html",
       "icon": {
         "light": "marketplace/icon-light.png",

@@ -117,6 +117,8 @@ export class PullRequestComment {
   public terminatedComment: number = 0;
   public totalcomment: number = 0;
   public lastUpdatedDate?: Date;
+  public waitingAuthorReply: boolean = false;
+  public authorRepliedToMe: boolean = false;
 }
 
 export interface IStatusIndicatorData {
@@ -180,6 +182,22 @@ export interface TeamRef {
   members: string[]
 }
 
+export enum ViewPreset {
+  MyQueue = "my-queue",
+  MyPrs = "my-prs",
+  ToPublish = "to-publish",
+  All = "all",
+  Custom = "custom",
+}
+
+export interface ISavedFilterTab {
+  id: string;
+  name: string;
+  filterState: any;
+}
+
+export type GroupByOption = "none" | "repo" | "targetBranch";
+
 export interface IPullRequestsTabState {
   projects: TeamProjectReference[];
   pullRequests: PullRequestModel[];
@@ -196,6 +214,22 @@ export interface IPullRequestsTabState {
   savedProjects: string[];
   /** Direction to sort pull request age in */
   sortOrder: SortOrder;
+  activeViewPreset: ViewPreset;
+  activeCustomTabId?: string;
+  savedFilterTabs: ISavedFilterTab[];
+  isAddingTab: boolean;
+  newTabName: string;
+  selectedPrIds: number[];
+  bulkTagName: string;
+  bulkBusy: boolean;
+  isBulkMode: boolean;
+  hiddenBuiltInTabs: ViewPreset[];
+  groupBy: GroupByOption;
+  showFilterBar: boolean;
+  collapsedGroups: Record<string, boolean>;
+  readyOnly: boolean;
+  tabToDeleteId?: string;
+  isBackgroundRefreshing: boolean;
 }
 
 export function sortBranchOrIdentity(
