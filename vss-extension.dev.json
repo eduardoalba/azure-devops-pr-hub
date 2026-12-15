@@ -1,0 +1,27 @@
+{
+    "baseUri": "https://localhost:3000",
+    "id": "pull-request-manager-hub-new-dev",
+    "public": false,
+    "name": "Pull Request Manager Hub - DEV",
+    "scopes": [
+      "vso.code",
+      "vso.build",
+      "vso.graph",
+      "vso.work"
+    ],
+  "contributions": [{
+    "id": "view",
+    "type": "ms.vss-web.hub",
+    "targets": [
+      "ms.vss-code-web.code-hub-group"
+    ],
+    "properties": {
+      "name": "Pull Request Manager Hub - DEV",
+      "uri": "build/index.html",
+      "icon": {
+        "light": "marketplace/icon-light.png",
+        "dark": "marketplace/icon-dark.png"
+      }
+    }
+  }]
+}

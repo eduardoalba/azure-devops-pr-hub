@@ -1,0 +1,46 @@
+#root {
+    height: 100%;
+    width: 100%;
+    display: flex;
+}
+
+.left-content-spacing {
+    margin-left: 16px;
+}
+
+.button-icon {
+    font-weight: 400;
+    padding: 2px;
+}
+
+.button-icon:hover {
+    background-color: transparent !important;
+    cursor: default !important;
+}
+
+.button-icon-bold {
+    font-weight: 600;
+    padding: 2px;
+}
+
+.button-icon-bold > span {
+    padding-right: 6px !important;
+}
+
+.button-icon-bold:hover {
+    background-color: transparent !important;
+    cursor: default !important;
+}
+
+.button-spaceicon-bold {
+    font-weight: 600;
+    padding: 2px;
+}
+
+.button-spaceicon-bold > span {
+    padding-right: 1px !important;
+}
+
+.second-line-row {
+  color: #929090;
+}
