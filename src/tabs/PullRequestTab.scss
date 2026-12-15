@@ -17,6 +17,37 @@
   gap: 4px;
 }
 
+.pr-actions-divider {
+  display: inline-block;
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background-color: $neutral-20;
+}
+
+.pr-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pr-filter-bar-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pr-filter-save-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.pr-bulk-toggle-btn {
+  min-width: 104px;
+  justify-content: center;
+}
+
 .pr-new-tab-form {
   display: inline-flex;
   align-items: center;

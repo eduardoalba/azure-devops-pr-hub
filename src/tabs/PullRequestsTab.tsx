@@ -1466,8 +1466,8 @@ export class PullRequestsTab extends React.Component<
 
     return (
       <div className="flex-column">
-        {this.props.prType === PullRequestStatus.Active ? (
-          <div className="pr-view-tabs-row">
+        <div className="pr-view-tabs-row">
+          {this.props.prType === PullRequestStatus.Active ? (
             <TabBar
               selectedTabId={selectedTabId}
               tabSize={TabSize.Compact}
@@ -1500,17 +1500,32 @@ export class PullRequestsTab extends React.Component<
                 );
               })}
             </TabBar>
+          ) : (
+            <span />
+          )}
 
-            <div className="pr-view-tabs-actions">
-              {isBackgroundRefreshing ? (
-                <Spinner
-                  size={SpinnerSize.xSmall}
-                  orientation={SpinnerOrientation.row}
-                  label="Updating..."
-                />
-              ) : null}
+          <div className="pr-view-tabs-actions">
+            {isBackgroundRefreshing ? (
+              <Spinner
+                size={SpinnerSize.xSmall}
+                orientation={SpinnerOrientation.row}
+                label="Updating..."
+              />
+            ) : null}
 
-              {activeViewPreset === Data.ViewPreset.Custom && activeCustomTabId ? (
+            <Button
+              subtle={true}
+              iconProps={{ iconName: "Refresh" }}
+              text="Refresh"
+              tooltipProps={{ text: "Refresh pull requests" }}
+              disabled={isBackgroundRefreshing}
+              onClick={() => this.refresh()}
+            />
+
+            <span className="pr-actions-divider" />
+
+            {this.props.prType === PullRequestStatus.Active ? (
+              activeViewPreset === Data.ViewPreset.Custom && activeCustomTabId ? (
                 <Button
                   subtle={true}
                   iconProps={{ iconName: "Delete" }}
@@ -1524,28 +1539,31 @@ export class PullRequestsTab extends React.Component<
                   tooltipProps={{ text: "Hide current built-in tab" }}
                   onClick={(e) => this.hideBuiltInTab(activeViewPreset, e)}
                 />
-              ) : null}
+              ) : null
+            ) : null}
 
-              <Button
-                subtle={groupBy !== "repo"}
-                primary={groupBy === "repo"}
-                iconProps={{ iconName: "GroupList" }}
-                text="Group by Repo"
-                tooltipProps={{ text: "Group pull requests by repository" }}
-                onClick={() => this.setGroupBy(groupBy === "repo" ? "none" : "repo")}
-              />
+            <Button
+              subtle={groupBy !== "repo"}
+              primary={groupBy === "repo"}
+              iconProps={{ iconName: "RowsGroup" }}
+              text="Group by Repo"
+              tooltipProps={{ text: "Group pull requests by repository" }}
+              onClick={() => this.setGroupBy(groupBy === "repo" ? "none" : "repo")}
+            />
 
-              <Button
-                subtle={activeFilterCount === 0}
-                primary={activeFilterCount > 0}
-                iconProps={{ iconName: "Filter" }}
-                text={activeFilterCount > 0 ? `Filter (${activeFilterCount})` : undefined}
-                tooltipProps={{ text: showFilterBar ? "Hide Filters" : "Show Filters" }}
-                onClick={() => this.setState((prev) => ({ showFilterBar: !prev.showFilterBar }))}
-              />
+            <Button
+              subtle={activeFilterCount === 0}
+              primary={activeFilterCount > 0}
+              iconProps={{ iconName: "Filter" }}
+              text={activeFilterCount > 0 ? `Filter (${activeFilterCount})` : undefined}
+              tooltipProps={{ text: showFilterBar ? "Hide Filters" : "Show Filters" }}
+              onClick={() => this.setState((prev) => ({ showFilterBar: !prev.showFilterBar }))}
+            />
 
-              {isBulkMode ? (
+            {this.props.prType === PullRequestStatus.Active ? (
+              isBulkMode ? (
                 <Button
+                  className="pr-bulk-toggle-btn"
                   danger={true}
                   iconProps={{ iconName: "Cancel" }}
                   text="Exit Bulk"
@@ -1553,88 +1571,97 @@ export class PullRequestsTab extends React.Component<
                 />
               ) : (
                 <Button
+                  className="pr-bulk-toggle-btn"
                   subtle={true}
                   iconProps={{ iconName: "Tag" }}
                   text="Bulk Tags"
                   onClick={this.toggleBulkMode}
                 />
-              )}
-
-              {isAddingTab ? (
-                <div className="pr-new-tab-form">
-                  {activeViewPreset === Data.ViewPreset.Custom && activeCustomTabId ? (
-                    <Button
-                      primary={true}
-                      text="Update Current"
-                      onClick={this.updateCurrentCustomTab}
-                    />
-                  ) : null}
-                  <TextField
-                    value={newTabName}
-                    placeholder="New tab name..."
-                    onChange={(_e, val) => this.setState({ newTabName: val })}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        this.saveNewCustomTab();
-                      } else if (e.key === "Escape") {
-                        this.setState({ isAddingTab: false, newTabName: "" });
-                      }
-                    }}
-                  />
-                  <Button
-                    primary={activeViewPreset !== Data.ViewPreset.Custom}
-                    text="Save New"
-                    onClick={this.saveNewCustomTab}
-                  />
-                  <Button
-                    text="Cancel"
-                    onClick={() => this.setState({ isAddingTab: false, newTabName: "" })}
-                  />
-                </div>
-              ) : (
-                <Button
-                  subtle={true}
-                  iconProps={{ iconName: "Save" }}
-                  text="Save"
-                  tooltipProps={{
-                    text: "Save current filters as a custom tab (or update active tab)",
-                  }}
-                  onClick={() => this.setState({ isAddingTab: true })}
-                />
-              )}
-            </div>
+              )
+            ) : null}
           </div>
-        ) : null}
+        </div>
 
         {showFilterBar ? (
-          <FilterBarHub
-            filterPullRequests={() => {
-              this.filter.reset();
-              this.filterPullRequests();
-              this.props.showToastMessage(`Filters cleared.`);
-            }}
-            pullRequests={pullRequests}
-            filter={this.filter}
-            selectedProjectChanged={this.selectedProjectChanged}
-            selectedProject={this.selectedProjects}
-            projects={projects}
-            repositories={repositories}
-            selectedRepos={this.selectedRepos}
-            sourceBranchList={sourceBranchList}
-            selectedSourceBranches={this.selectedSourceBranches}
-            targetBranchList={targetBranchList}
-            selectedTargetBranches={this.selectedTargetBranches}
-            createdByList={createdByList}
-            selectedAuthors={this.selectedAuthors}
-            teamsList={teamsList}
-            selectedTeams={this.selectedTeams}
-            reviewerList={reviewerList}
-            selectedReviewers={this.selectedReviewers}
-            selectedMyApprovalStatuses={this.selectedMyApprovalStatuses}
-            selectedAlternateStatusPr={this.selectedAlternateStatusPr}
-            tagList={tagList}
-            selectedTags={this.selectedTags}
-          />
+          <div className="pr-filter-row">
+            <div className="pr-filter-bar-wrap">
+              <FilterBarHub
+                filterPullRequests={() => {
+                  this.filter.reset();
+                  this.filterPullRequests();
+                  this.props.showToastMessage(`Filters cleared.`);
+                }}
+                pullRequests={pullRequests}
+                filter={this.filter}
+                selectedProjectChanged={this.selectedProjectChanged}
+                selectedProject={this.selectedProjects}
+                projects={projects}
+                repositories={repositories}
+                selectedRepos={this.selectedRepos}
+                sourceBranchList={sourceBranchList}
+                selectedSourceBranches={this.selectedSourceBranches}
+                targetBranchList={targetBranchList}
+                selectedTargetBranches={this.selectedTargetBranches}
+                createdByList={createdByList}
+                selectedAuthors={this.selectedAuthors}
+                teamsList={teamsList}
+                selectedTeams={this.selectedTeams}
+                reviewerList={reviewerList}
+                selectedReviewers={this.selectedReviewers}
+                selectedMyApprovalStatuses={this.selectedMyApprovalStatuses}
+                selectedAlternateStatusPr={this.selectedAlternateStatusPr}
+                tagList={tagList}
+                selectedTags={this.selectedTags}
+              />
+            </div>
+
+            {this.props.prType === PullRequestStatus.Active ? (
+              <div className="pr-filter-save-actions">
+                {isAddingTab ? (
+                  <div className="pr-new-tab-form">
+                    {activeViewPreset === Data.ViewPreset.Custom && activeCustomTabId ? (
+                      <Button
+                        primary={true}
+                        text="Update Current"
+                        onClick={this.updateCurrentCustomTab}
+                      />
+                    ) : null}
+                    <TextField
+                      value={newTabName}
+                      placeholder="New tab name..."
+                      onChange={(_e, val) => this.setState({ newTabName: val })}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          this.saveNewCustomTab();
+                        } else if (e.key === "Escape") {
+                          this.setState({ isAddingTab: false, newTabName: "" });
+                        }
+                      }}
+                    />
+                    <Button
+                      primary={activeViewPreset !== Data.ViewPreset.Custom}
+                      text="Save New"
+                      onClick={this.saveNewCustomTab}
+                    />
+                    <Button
+                      text="Cancel"
+                      onClick={() => this.setState({ isAddingTab: false, newTabName: "" })}
+                    />
+                  </div>
+                ) : (
+                  <Button
+                    subtle={true}
+                    iconProps={{ iconName: "Save" }}
+                    text="Save"
+                    tooltipProps={{
+                      text: "Save current filters as a custom tab (or update active tab)",
+                    }}
+                    onClick={() => this.setState({ isAddingTab: true })}
+                  />
+                )}
+              </div>
+            ) : null}
+          </div>
         ) : null}
 
         {errorMessage.length > 0 ? (
@@ -2166,18 +2193,6 @@ export class PullRequestsTab extends React.Component<
   ];
 
   private listHeaderColumns: IHeaderCommandBarItem[] = [
-    {
-      id: "refresh",
-      text: "",
-      isPrimary: true,
-      tooltipProps: { text: "Refresh" },
-      onActivate: () => {
-        this.refresh();
-      },
-      iconProps: {
-        iconName: "fabric-icon ms-Icon--Refresh",
-      },
-    },
     {
       id: "help",
       text: "Help",
